@@ -337,3 +337,33 @@ No service unit, no background process, no config file. sidle is a stateless CLI
 - **`sidle merge`** — reconcile two forks. Not happening; transcripts are append-only, merging them coherently is an unsolved problem.
 - **Watch mode** — real-time `list` that updates as sessions are written. Use `watch -n 1 sidle list` if you need this.
 - **Integration with unguibus** — sidle knows nothing about unguibus; unguibus tracks sessions by session-id independent of which project dir they live in. If a user moves a session with sidle, unguibus continues to find it via hooks firing with the same session-id. `sidle cat` is a convenience read path that happens to pair well with unguibus-spawned sessions (whose stdio is `/dev/null`), but sidle remains unaware of unguibus — no API calls, no config knowledge, just file reads under `~/.claude/projects/`.
+
+---
+
+## Work Order
+
+Implementation priority order. Each item is a self-contained slice that can be committed independently.
+
+1. **`sidle cat --follow` — live transcript tailing** *(first priority)*
+   Implement `sidle cat <session>` with `--follow` / `-f` tailing. This is the core MVP use case: watching an unguibus-spawned agent session in real time when its stdio is wired to `/dev/null`. Covers:
+   - Session resolution (exact UUID, prefix, `latest`, `here:latest`)
+   - Storage discovery (`~/.claude/projects/` default, `--projects-dir` override, `CLAUDE_PROJECTS_DIR` env)
+   - Raw JSONL output (default), `--pretty` render, `--last <n>`, `--turn <n>`
+   - `--follow` / `-f`: print existing content then tail for appends; exit on SIGINT
+   - Exit codes: `0` success, `1` session not found / unreadable, `2` usage error
+   - Bootstrap skeleton first (README, LICENSE, CHANGELOG, package.json at 0.0.0, biome.json, tsconfig.json, CI workflow), then implement in slices
+
+2. **`sidle list` — session listing**
+   `sidle list [dir]` with `--all`, `--sort`, `--limit`, `--json`. Read-only; no liveness check.
+
+3. **`sidle where` — print session cwd**
+   `sidle where <session>` — print the decoded cwd for a session.
+
+4. **`sidle move` and `sidle fork` — session relocation**
+   Move and fork with liveness check, collision detection, atomic rename.
+
+5. **`sidle resume` and `sidle rm`**
+   Resume (print or exec the `cd + claude --resume` command) and rm (with confirmation).
+
+6. **`sidle poke` — non-interactive session nudge**
+   Fire-and-forget `claude --resume <id> -p "<message>"` spawn.
