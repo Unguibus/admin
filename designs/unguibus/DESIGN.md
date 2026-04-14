@@ -40,12 +40,12 @@ A release candidate missing any of the above is not a Phase 1 candidate. "Missin
 
 When the dev has bandwidth for a new slice, pick from this list in order. This section is the designer → dev coordination channel and is updated whenever priorities shift; the designs-repo commit itself is the signal.
 
-1. **R7 #5 task-queue implementation** — §Components/Actions + DECISIONS.md R7 #5. Supersedes the earlier `send_system_message` slice (R7 #2, now obsolete). Ship the `directory_tasks` table, `enqueue_task` / `list_tasks` / `cancel_task` actions, REST routes (`POST /directories/:cwd/tasks`, `GET`, `DELETE /tasks/:id`), MCP tools, CLI verbs, and the delivery merge (tasks block first, then R7 #3 event groups) in one slice. Remove the old `send_system_message` + `subscribe` / `unsubscribe` / `list_subscriptions` paths (REST, MCP, CLI, service, DB `subscriptions` table) in the same PR. No back-compat — wipe DB on upgrade. This is the *arbitrary-signaling channel* the designer uses to redirect the dev agent, so every item below is easier to re-scope after it lands.
-2. **Console UI** (`packages/console/`) — §Packages/`packages/console`. Four views (Queues, Connectors, Subscriptions, Agent running status) polling the REST introspection endpoints. Large slice; the only operator-visibility surface; Phase 1 required. React + Vite web app built to static files and served by the unguibus server at `GET /console`. Start after #1 lands so `/queues` has live task traffic to render during console bring-up.
-3. **MCP server** — §Components/MCP Server. Partially landed in the R7 #1 pivot recovery; finish, wire into `unguibus install` for `claude mcp add unguibus …`, and add the three R7 #5 task tools once slice #1 lands.
-4. **Compiled `unguibus` binary** — §Components/CLI. `bun build --compile` producing a single-file executable. Blocks the shippable form of `unguibus install` — without the compiled binary, install has to point at a dev's source checkout.
-5. **Startup hook verification polish** — §Deployment. Already landed as PR #7; verify it actually exits 2 on missing hooks and produces the documented error message before calling it done.
-6. ~~**Directory-keyed routing pivot**~~ — landed 2026-04-13 as an incident-mode rebuild (R7 #1). See the `[Unreleased]` BREAKING entry in CHANGELOG.md. Remaining cleanup (failing tests updated for the directory surface) belongs to slice #1's PR or a follow-up test sweep.
+~~1. **R7 #5 task-queue implementation**~~ — landed in v0.1.0. `directory_tasks` table, `enqueue_task` / `list_tasks` / `cancel_task` actions, REST routes (`POST /queues/:q/tasks?directory=`, `GET /tasks?directory=`, `DELETE /tasks/:id?directory=` — cwd is a query param per R7 #9), MCP tools, CLI verbs, delivery merge. Old `send_system_message` + dynamic subscription CRUD removed.
+~~2. **Console UI**~~ — landed in v0.1.0. React + Vite webapp served by the server at `GET /console`.
+~~3. **MCP server**~~ — landed in v0.1.0. `unguibus mcp` stdio server with 8 tools; wired into `unguibus install`.
+~~4. **Compiled `unguibus` binary**~~ — landed in v0.1.0. `bun build --compile` single-file executable; `bun run build` produces binary + console assets.
+~~5. **Startup hook verification polish**~~ — landed in v0.1.0. Exits code 2 on missing hooks.
+~~6. **Directory-keyed routing pivot**~~ — landed 2026-04-13 as an incident-mode rebuild (R7 #1).
 
 ---
 
