@@ -44,6 +44,8 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 | `GET` | `/connectors` | `200` | Introspection |
 | `GET` | `/subscriptions` | `200` | Introspection |
 | `GET` | `/agent-status` | `200` | Introspection |
+| `POST` | `/agent-loop/paused` | `204` | Set pause state |
+| `GET` | `/registered` | `200` | List registered directories |
 
 ## Response shapes
 
@@ -117,6 +119,7 @@ All config-defined subscriptions with each directory's `lastUpdated` watermark. 
   "state": "idle" | "running",
   "currentDirectory": "<path>?",
   "dirty": <bool>,
+  "paused": <bool>,
   "lastLoopTime": "<iso8601>",
   "recentCadenceMs": <n>,
   "spawn": {
@@ -127,6 +130,18 @@ All config-defined subscriptions with each directory's `lastUpdated` watermark. 
 }
 ```
 `lastLoopTime: null` and `recentCadenceMs: 0` are diagnostic red flags; a functional server MUST NOT ship with these values permanently null/zero.
+
+`paused` reflects the current pause state (see `specs/unguibus/agent-loop.md §Pause state`).
+
+### `POST /agent-loop/paused`
+
+Request body: `{"paused": <bool>}`
+
+Sets the agent loop's paused state. MUST persist the new value to `server_settings` so it survives restarts. Returns `204` on success.
+
+### `GET /registered`
+
+Returns registered directories and their current status. See `specs/unguibus/registered-directories.md` for response shape.
 
 ## Validation failures
 

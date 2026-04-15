@@ -63,6 +63,8 @@ unguibus pending
   [--directory <path>]   # defaults to $PWD
   [--json]
 
+unguibus register [<directory>]   # defaults to $PWD; idempotent
+
 unguibus install    # idempotent; respects $UNGUIBUS_HOME
 unguibus uninstall  # respects $UNGUIBUS_HOME
 ```

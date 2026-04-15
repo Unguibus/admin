@@ -1,6 +1,6 @@
 # Plugins: bundles of types, integrations, and actions
 
-**Status:** sketch
+**Status:** Rejected — decided on built-in providers (`github`, `http`, `shell`) instead of a plugin system. See `designs/unguibus/connectors.md`.
 
 A *plugin* is the largest bundle unit: one package that ships everything needed to read from and write to an external system — connector types, integrations (pre-wired connector instances), and delivery-action types. A plugin MAY also co-install a separate MCP server alongside unguibus's own (see "MCP surface" below). Installing the plugin gives the user full round-trip coverage of that system.
 

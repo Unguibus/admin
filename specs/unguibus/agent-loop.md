@@ -117,6 +117,19 @@ When `SessionStart` fires from a cwd that already has a live `pid` registered (a
 
 This sequence MUST be explicit — an idempotent compare-and-skip is NOT acceptable. See design rationale in `designs/unguibus/agent-loop.md`.
 
+## Pause state
+
+The agent loop MUST support a `paused` boolean flag. When `paused` is `true`:
+- The loop MUST skip step 5 (spawn) entirely — no new sessions are spawned.
+- The loop continues running (steps 1–4, 6–8 execute normally) so it remains responsive to unpausing.
+- Watchdog checks (step 6) MUST still execute — pausing does not protect hung sessions from the kill threshold.
+
+`paused` MUST be persisted to `server_settings` (key `"paused"`) whenever it changes, so the state survives server restarts.
+
+On startup, the server MUST read `paused` from `server_settings`; if the key is absent, `paused` defaults to `false`.
+
+`paused` is toggled via `POST /agent-loop/paused` (see `specs/unguibus/rest-api.md`).
+
 ## Mutations set dirty
 
 Any of the following MUST set `dirty = true` immediately:

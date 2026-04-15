@@ -18,6 +18,7 @@ Normative specifications for [unguibus](https://github.com/Unguibus/unguibus).
 | [mcp.md](./mcp.md) | MCP server registration, tool list, error handling |
 | [cli.md](./cli.md) | CLI binary, commands, flags, exit codes |
 | [deployment.md](./deployment.md) | Platform support, service units, install/uninstall flow, startup hook verification, UNGUIBUS_HOME |
+| [registered-directories.md](./registered-directories.md) | `[[registered]]` config, `.unguibus.toml` local subscriptions, `unguibus register`, `GET /registered` |
 
 ---
 

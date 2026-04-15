@@ -10,60 +10,103 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ---
 
+## Connector config
+
+Each `[[connectors]]` entry MUST include:
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `id` | string (UUID) | Yes | Identity key; MUST be a UUIDv4; stable across renames |
+| `name` | string | Yes | Display-only; MUST match `^[a-zA-Z0-9-]+$`; used in event type suffixes and failure events |
+| `provider` | string | Yes | One of `"github"`, `"http"`, `"shell"` |
+| `params` | object | Yes | Provider-specific; see §Providers |
+| `interval` | duration | No | Default `60s` |
+| `timeout` | duration | No | Default `30s` |
+| `type` | string | Yes | CloudEvent type to emit on change; MUST match event type grammar |
+| `source` | string | No | CloudEvents `source`; default `urn:unguibus:connector:<id>` |
+
+`id` values MUST be unique across all connectors. `name` values MUST be unique across all connectors. Duplicate `id` or `name` values MUST fail config load.
+
+## Providers
+
+### `github`
+
+Uses the `gh` CLI for authenticated GitHub API calls.
+
+```toml
+[params]
+endpoint = "<gh-api-path-or-url>"   # required; passed to `gh api <endpoint>`
+```
+
+### `http`
+
+Uses `curl` for arbitrary HTTP requests.
+
+```toml
+[params]
+url = "<url>"                        # required
+method = "GET"                       # optional; default "GET"
+headers = {"Authorization" = "..."}  # optional
+```
+
+### `shell`
+
+Runs an arbitrary shell command.
+
+```toml
+[params]
+command = "<shell-command>"          # required
+```
+
 ## Connector loop
 
 Connectors MUST run in a dedicated loop, independent of the agent loop.
 
 Each iteration:
-1. For each connector: if `now ≥ lastRunTime + interval`, run the command asynchronously.
+1. For each connector: if `now ≥ lastRunTime + interval`, run the provider asynchronously.
 2. When a run completes: see §Run completion.
 3. Sleep `connectorTickInterval` (default `1s`) and repeat.
 
-On server shutdown (SIGTERM/SIGINT): MUST stop scheduling new runs; MUST wait for in-flight commands up to `connectorShutdownTimeout` (default `5s`); then exit.
+On server shutdown (SIGTERM/SIGINT): MUST stop scheduling new runs; MUST wait for in-flight runs up to `connectorShutdownTimeout` (default `5s`); then exit.
 
 ## Run completion
 
-When a connector command completes:
+When a connector run completes:
 
-1. **Failure check.** If the command exited non-zero OR exceeded `timeout` (default `30s`, process killed on timeout): MUST NOT hash the output, MUST NOT change the stored hash, MUST NOT emit an event. See §Failure handling. `lastRunTime` MUST still be updated.
+1. **Failure check.** If the provider exited non-zero OR exceeded `timeout`: MUST NOT hash output, MUST NOT change stored hash, MUST NOT emit event. `lastRunTime` MUST still update. See §Failure handling.
 
-2. **Hash.** Compute SHA-256 of stdout bytes only (stderr and exit code are excluded from the hash).
+2. **Hash.** Compute SHA-256 of stdout bytes only (stderr and exit code excluded).
 
-3. **First run.** If no previous hash is stored for this connector: MUST NOT emit an event. Store the hash. Update `lastRunTime`.
+3. **First run.** If no previous hash (`previousHash IS NULL`): MUST NOT emit event. Store hash. Update `lastRunTime`.
 
-4. **Compare.** If the new hash equals the stored hash: MUST NOT emit an event. Update `lastRunTime`.
+4. **No change.** If new hash equals stored hash: MUST NOT emit event. Update `lastRunTime`.
 
-5. **Change detected.** Publish a `publish_event` call with:
-   - `type`: the connector's configured `type`
-   - `source`: the connector's configured `source` (default `urn:unguibus:connector:<name>`)
+5. **Change detected.** Publish via `publish_event`:
+   - `type`: connector's configured `type`
+   - `source`: connector's configured `source` (default `urn:unguibus:connector:<id>`)
    - `data`: `{"hash": "<new-hex>", "previousHash": "<old-hex>", "at": "<iso8601-now>"}`
-   - Update stored hash. Update `lastRunTime`.
+   - Update stored hash and `lastRunTime`.
 
-`publish_event` MUST set the agent loop's `dirty` flag so matching subscriptions fire immediately.
+`publish_event` MUST set the agent loop's `dirty` flag.
 
 ## Failure handling
 
-A run is a failure if the command exits non-zero OR exceeds `timeout`.
+A run fails if the provider exits non-zero or exceeds `timeout`.
 
 On failure:
-- MUST increment the consecutive failure counter for the connector.
-- MUST NOT reset the stored hash.
-- MUST update `lastRunTime` (prevents hot-looping on broken commands).
-- If consecutive failures ≥ `spawnFailureThreshold` (default `3`): MUST publish `service.unguibus.connector-failed.<name>` with `data` containing the exit code and the last 4 KiB of stderr (truncated if longer).
+- MUST increment the consecutive failure counter.
+- MUST NOT change the stored hash.
+- MUST update `lastRunTime`.
+- If consecutive failures ≥ `DEFAULT_FAILURE_THRESHOLD` (hardcoded `3`; not a config key — distinct from `spawnFailureThreshold` in `[agent-loop]`): MUST publish `service.unguibus.connector-failed.<name>` with the exit code and last 4 KiB of stderr.
 
 On next successful run: MUST reset the consecutive failure counter to 0.
 
-## State lifecycle
+## State lifecycle and identity
 
-- On connector added to config: starts fresh (no previous hash, next run = first run).
-- On connector removed from config: MUST stop after in-flight run completes; state row MUST be deleted.
-- On connector `command`/`interval`/`type` changed in config: applies on next tick; stored hash MUST be preserved.
-- On connector renamed (name changed): treated as remove + add; old state row MUST be deleted; new name starts fresh (next run = first run).
+Connector state is keyed by `id` (UUID) in `connector_state_v2`. The `name` field is display-only and may change freely without affecting state continuity.
 
-## Config constraints
-
-`name` MUST match `^[a-zA-Z0-9-]+$`. Names MUST be unique across all connectors in the config. Duplicates MUST fail config load.
-
-`type` MUST match the event type grammar (see `specs/unguibus/events.md §Event type grammar`).
-
-`timeout` defaults to `30s`. `interval` has no default and MUST be explicitly specified.
+- **Added to config**: starts fresh (no previous hash; next run = first run, no event).
+- **Removed from config**: MUST stop after in-flight run completes; state row in `connector_state_v2` MUST be deleted.
+- **`name` changed**: state continues uninterrupted — `id` is unchanged.
+- **`id` changed**: treated as remove + add; old state row deleted; new `id` starts fresh.
+- **`command`/`interval`/`type` or provider `params` changed**: applies on next tick; stored hash preserved.

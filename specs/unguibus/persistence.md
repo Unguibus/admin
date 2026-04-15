@@ -68,13 +68,47 @@ MUST have an index on `(publishedAt)` for retention and history ordering.
 
 Directory rows MUST be created on first reference (config subscription load, task enqueue, or hook arrival). Directory rows MUST NOT be deleted while they hold undelivered tasks or are referenced by a config subscription.
 
-### `connector_state` table
+### `connector_state_v2` table
+
+Replaces the former `connector_state` table. Keyed by connector `id` (UUID) rather than `name`, so renaming a connector does not reset its state.
 
 | Column | Type | Notes |
 |--------|------|-------|
-| `name` | TEXT PK | Connector name |
+| `id` | TEXT PK | Connector UUID from config |
 | `previousHash` | TEXT | Nullable hex-encoded SHA-256 |
 | `lastRunTime` | TEXT | ISO 8601; nullable |
+| `consecutiveFailures` | INTEGER | Default 0 |
+
+### `registered_directories` table
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `directory` | TEXT PK | Absolute normalized path |
+| `registeredAt` | TEXT | ISO 8601 |
+
+Rows MUST be created when a `[[registered]]` config entry is loaded. Rows MUST be removed when the entry is removed from config AND the directory has no undelivered tasks and no active pid.
+
+### `server_settings` table
+
+Key-value store for persistent server state that must survive restarts.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `key` | TEXT PK | Setting name |
+| `value` | TEXT | JSON-encoded value |
+
+Current keys:
+- `paused` — boolean; whether the agent loop is paused. Defaults to `false` if absent.
+
+### `subscription_watermarks` table
+
+Per-pattern watermarks for fine-grained delivery tracking (reserved for future use; table exists in schema).
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `directory` | TEXT | Part of PK |
+| `pattern` | TEXT | Part of PK |
+| `lastUpdated` | TEXT | ISO 8601 watermark |
 
 ## Directory normalization
 
@@ -94,5 +128,5 @@ The server MUST run a retention sweep on startup and every `pruneInterval` there
 
 1. Delete events where `publishedAt < now - defaultTTL`.
 2. Delete `directory_tasks` rows where `deliveredAt IS NOT NULL AND deliveredAt < now - defaultTTL`.
-3. Delete `connector_state` rows whose `name` is no longer present in the current config.
+3. Delete `connector_state_v2` rows whose `id` is no longer present in the current config.
 4. Delete `directory_state` rows that are ALL of: not referenced by any config subscription, have no undelivered tasks (`deliveredAt IS NULL`), have `pid IS NULL`, and have `lastHookTime < now - directoryTTL` (or `lastHookTime IS NULL`).

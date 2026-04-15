@@ -2,31 +2,42 @@
 
 ## Purpose
 
-Connectors turn any shell command into an event source. They poll a command on a schedule, hash the output, and publish a CloudEvent when the hash changes. The design: if you can express "is this thing different?" as a command whose output changes when the thing changes, unguibus can route events from it.
+Connectors turn external data sources into events. They poll on a schedule and publish a CloudEvent when output changes. The design: if you can express "is this thing different?" through a provider, unguibus can route events from it.
 
-Examples: `gh api` for GitHub state, `cat /etc/hosts` for filesystem state, a custom API poller. No connector SDK, no webhook endpoint required — just a command.
+## Provider model
+
+Rather than a raw shell command, connectors declare a `provider` type with typed parameters. This gives structured, validated config (no shell escaping, no ambiguity), and lets each provider handle auth, retry, and formatting in a first-class way.
+
+Built-in providers:
+- **`github`** — uses the `gh` CLI for authenticated GitHub API calls. Auth is delegated to `gh`, so no token management in unguibus config.
+- **`http`** — uses `curl` for arbitrary HTTP endpoints. Suitable for REST APIs and webhooks.
+- **`shell`** — wraps an arbitrary shell command. Escape hatch for anything the built-in providers don't cover.
+
+The explicit provider list (rather than a plugin system) was chosen to keep the surface area bounded and auditable. Plugins were considered and rejected — see `ideas/` if that's referenced there.
+
+## Identity: UUID, not name
+
+Connector identity is a UUID `id` field, not the `name`. This decouples display from identity:
+- Renaming a connector (`name` change) does not affect state continuity — the UUID is the key in `connector_state_v2`.
+- The `name` is display-only: shown in the console, used in event type suffixes, referenced in `service.unguibus.connector-failed.<name>` events.
 
 ## Hash-based dedup
 
-Connectors compare SHA-256 of stdout (stderr and exit code excluded from the hash). Only content changes trigger events — not re-running a command that returns the same output.
-
-First run with no previous hash: no event emitted. This is intentional — on startup, the current state is not "something changed"; it's "this is the baseline." Emitting on first run would fire spurious events every time the server starts.
-
-When a connector is removed from config and re-added with the same `name`, it starts fresh (next run = first run, no event). Renaming a connector (changing `name`) is treated as delete + add — the old state row is deleted and the new name starts fresh.
+Same as before: SHA-256 of the provider's output. First run with no previous hash emits no event (establishes baseline). Only content changes trigger events.
 
 ## Minimal payload
 
-Connector events carry only the fact of change, not the content:
+Connector events carry only the fact of change:
 ```json
 {"hash": "<new>", "previousHash": "<old>", "at": "<iso8601>"}
 ```
 
-Command output is deliberately excluded — it may be large, may contain secrets, and is often noisy. Subscribers that need it should re-run the command or query the underlying source.
+Provider output is deliberately excluded — it may be large, contain secrets, or be noisy. Subscribers that need the content re-query the source.
 
 ## Failure handling
 
-A connector run fails if the command exits non-zero or exceeds its timeout (default 30s). On failure: output is not hashed, stored hash unchanged, no event emitted, `lastRunTime` still advances (prevents hot-looping on a broken command). After N consecutive failures (default 3), a `service.unguibus.connector-failed.<name>` event is published so the breakage surfaces — matching sessions can alert a human or retry manually.
+A connector run fails if the provider exits non-zero or exceeds `timeout`. On failure: output is not hashed, stored hash unchanged, no event emitted, `lastRunTime` still advances (prevents hot-looping). After N consecutive failures (`DEFAULT_FAILURE_THRESHOLD = 3`, not a config key — distinct from the agent loop's `spawnFailureThreshold`), a `service.unguibus.connector-failed.<name>` event is published.
 
 ## Independent loop
 
-Connectors run in their own loop, separate from the agent loop. Each completion calls `publish_event` which sets the agent loop's `dirty` flag — matching subscriptions fire immediately. Connectors don't know about subscriptions; they just publish events and let routing handle delivery.
+Connectors run in their own loop, separate from the agent loop. Each successful publish calls `publish_event` which sets the agent loop's `dirty` flag — matching subscriptions fire immediately.

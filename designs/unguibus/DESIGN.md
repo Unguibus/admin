@@ -43,6 +43,7 @@ Each subsystem has its own design doc covering rationale and key decisions. Norm
 - [hooks.md](./hooks.md) — three purposes, combined endpoint, timeout, fire-and-forget, self-event filter, pid on every hook
 - [api.md](./api.md) — action layer, three parallel entry points, directory-as-query-param, single-item actions
 - [deployment.md](./deployment.md) — Linux/macOS first, service unit, four-action install, startup verification, UNGUIBUS_HOME sandbox
+- [registered-directories.md](./registered-directories.md) — per-project `.unguibus.toml` local config, `[[registered]]` global entries, `unguibus register` command
 
 ---
 
