@@ -4,7 +4,7 @@ Design documents for projects in the [Unguibus](https://github.com/Unguibus) org
 
 Each project gets its own directory containing architecture notes and any other design artifacts relevant to that project. This file is the org-level overview: what exists, what each thing is, and how they relate.
 
-Design docs capture *why and what*. The normative *MUST / SHOULD / MAY* — what an implementation has to satisfy — lives in [Unguibus/specs](https://github.com/Unguibus/admin/tree/main/specs).
+Design docs capture *why and what*. The normative *MUST / SHOULD / MAY* — what an implementation has to satisfy — lives in [Unguibus/specs](https://github.com/Unguibus/management/tree/main/specs).
 
 ---
 
@@ -18,7 +18,7 @@ designs ──→ specs ──→ engineering
 ```
 
 - **designs** (this repo) — architecture, intent, rationale. Evolves through discussion.
-- **[specs](https://github.com/Unguibus/admin/tree/main/specs)** — normative requirements distilled from designs. The contract implementers build against and tests verify.
+- **[specs](https://github.com/Unguibus/management/tree/main/specs)** — normative requirements distilled from designs. The contract implementers build against and tests verify.
 - **Engineering** — code in each project repo.
 
 Changes ripple downstream. If engineering finds the spec wrong, pause and fix the spec first; if the spec exposes a bad design, pause and fix the design.
@@ -93,6 +93,6 @@ Territorial overlaps:
 
 - **Architecture-level questions about a specific project** — read that project's DESIGN.md / README.md.
 - **Cross-project scope questions** — you're in the right place; see "How the projects relate" above.
-- **Normative requirements / what a conforming implementation MUST do** — see [Unguibus/specs](https://github.com/Unguibus/admin/tree/main/specs).
-- **Tooling, commit style, versioning, license, collaboration conventions** — see [Unguibus/processes](https://github.com/Unguibus/admin/tree/main/processes).
+- **Normative requirements / what a conforming implementation MUST do** — see [Unguibus/specs](https://github.com/Unguibus/management/tree/main/specs).
+- **Tooling, commit style, versioning, license, collaboration conventions** — see [Unguibus/processes](https://github.com/Unguibus/management/tree/main/processes).
 - **Each project's bootstrapping (how to run it, test it, file layout)** — see that project's own repo README.

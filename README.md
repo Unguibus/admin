@@ -1,4 +1,4 @@
-# admin
+# management
 
 Org-level artifacts for the [Unguibus](https://github.com/Unguibus) org. One repo, four layers: ideas (parking lot), designs (why and what), specs (MUST/SHOULD/MAY), processes (how we work).
 
@@ -9,11 +9,12 @@ Previously split across `ideas/`, `designs/`, `specs/`, and `processes/` repos; 
 ## Layout
 
 ```
-admin/
+management/
   ideas/       — pre-design parking lot ("maybe someday"). Non-normative.
   designs/     — architecture, intent, rationale ("why and what"). Discursive.
   specs/       — normative MUST/SHOULD/MAY statements distilled from designs.
   processes/   — tooling, commit style, workflow, repo conventions, CLAUDE.md rules.
+  personas/    — agent role definitions imported by CLAUDE.md files.
 ```
 
 Each subdir is the authoritative home for its layer. Entry points:
@@ -34,7 +35,7 @@ ideas ──→ designs ──→ specs ──→ engineering
                       MAY
 ```
 
-Promotion between layers was previously a cross-repo PR; now it's a file move within `admin/`. The rule is unchanged: changes ripple downstream automatically, but never silently ripple upstream — if engineering finds a spec wrong, pause and fix the spec first; if the spec exposes a bad design, pause and fix the design.
+Promotion between layers was previously a cross-repo PR; now it's a file move within `management/`. The rule is unchanged: changes ripple downstream automatically, but never silently ripple upstream — if engineering finds a spec wrong, pause and fix the spec first; if the spec exposes a bad design, pause and fix the design.
 
 ---
 

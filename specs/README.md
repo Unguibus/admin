@@ -15,7 +15,7 @@ designs ──→ specs ──→ engineering
              MAY       the spec
 ```
 
-- **[designs](https://github.com/Unguibus/admin/tree/main/designs)** — architecture, intent, rationale. Prose-heavy, evolves through discussion.
+- **[designs](https://github.com/Unguibus/management/tree/main/designs)** — architecture, intent, rationale. Prose-heavy, evolves through discussion.
 - **specs** (this repo) — normative requirements. Terse, testable, stable. What an implementer builds against.
 - **Engineering** — code in each project repo. Satisfies the spec. Tests verify the spec.
 

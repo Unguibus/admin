@@ -2,7 +2,7 @@
 
 Parking lot for concepts that aren't part of any project's design yet but might be worth pulling forward later.
 
-This repo sits **upstream** of [designs](https://github.com/Unguibus/admin/tree/main/designs). Content here is explicitly non-normative, non-committal, and free-form. Nothing in this repo is load-bearing; nothing here has been decided.
+This repo sits **upstream** of [designs](https://github.com/Unguibus/management/tree/main/designs). Content here is explicitly non-normative, non-committal, and free-form. Nothing in this repo is load-bearing; nothing here has been decided.
 
 ---
 
@@ -16,8 +16,8 @@ ideas ──→ designs ──→ specs ──→ engineering
 ```
 
 - **ideas** (this repo) — rough notes, half-thoughts, sketches, "what if we…". No commitment, no scope, no schedule.
-- **[designs](https://github.com/Unguibus/admin/tree/main/designs)** — architecture and intent for projects the org has committed to. Discursive but decided.
-- **[specs](https://github.com/Unguibus/admin/tree/main/specs)** — normative requirements.
+- **[designs](https://github.com/Unguibus/management/tree/main/designs)** — architecture and intent for projects the org has committed to. Discursive but decided.
+- **[specs](https://github.com/Unguibus/management/tree/main/specs)** — normative requirements.
 - **Engineering** — code in each project repo.
 
 Graduation is one-way: an idea either gets promoted into a design doc (at which point it's deleted from here or stubbed as "moved to designs/…") or stays put until the next time it's worth thinking about. Ideas never flow back — once something is in designs/ it's owned there, not here.
@@ -92,7 +92,7 @@ When an idea is ready to become part of a project's design:
 
 ## What does *not* live here
 
-- Architecture for committed projects → [designs](https://github.com/Unguibus/admin/tree/main/designs).
-- Normative requirements → [specs](https://github.com/Unguibus/admin/tree/main/specs).
-- Conventions and governance → [processes](https://github.com/Unguibus/admin/tree/main/processes).
+- Architecture for committed projects → [designs](https://github.com/Unguibus/management/tree/main/designs).
+- Normative requirements → [specs](https://github.com/Unguibus/management/tree/main/specs).
+- Conventions and governance → [processes](https://github.com/Unguibus/management/tree/main/processes).
 - Bug reports, feature requests on existing projects → the relevant project repo's issues.
