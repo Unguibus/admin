@@ -2,29 +2,27 @@
 
 Normative specifications for [unguibus](https://github.com/Unguibus/unguibus).
 
-**Status: not yet written.** The design doc ([`designs/unguibus/DESIGN.md`](../../designs/unguibus/DESIGN.md)) currently contains spec-level detail (exact REST routes, validation rules, schema definitions, algorithm steps) mixed with design rationale. That content needs to be extracted into MUST/SHOULD/MAY spec documents here, and the design trimmed to architecture and intent.
+---
+
+## Index
+
+| Spec | Covers |
+|------|--------|
+| [events.md](./events.md) | CloudEvents conformance, event type grammar, reserved namespace, publishedAt extension, source conventions, delivery formatting |
+| [persistence.md](./persistence.md) | Database location, schema, watermark semantics, directory normalization, retention sweep |
+| [config.md](./config.md) | Config file location, TOML schema, defaults, validation rules, hot-reload diff semantics |
+| [agent-loop.md](./agent-loop.md) | Loop algorithm, dirty flag, spawn command selection, spawn storm containment, watchdog, startup pid reconciliation, directory takeover |
+| [connectors.md](./connectors.md) | Connector loop, hash algorithm, run completion, failure handling, state lifecycle |
+| [hooks.md](./hooks.md) | Hook set, combined endpoint, timeout, pid injection, lifecycle events, session state changes, event delivery, failure handling |
+| [rest-api.md](./rest-api.md) | All REST endpoints, request/response shapes, status codes, error format, validation failures |
+| [mcp.md](./mcp.md) | MCP server registration, tool list, error handling |
+| [cli.md](./cli.md) | CLI binary, commands, flags, exit codes |
+| [deployment.md](./deployment.md) | Platform support, service units, install/uninstall flow, startup hook verification, UNGUIBUS_HOME |
 
 ---
 
-## Expected spec files
+## Relationship to design
 
-Once extracted from the design, specs should cover:
+Design docs (`designs/unguibus/`) explain *why* each subsystem works the way it does — rationale, key decisions, incident history. This directory holds the normative contract: *exactly what an implementation must do*, in MUST/SHOULD/MAY statements that tests can verify.
 
-- **`events.md`** — CloudEvents 1.0 conformance, event schema fields, reserved `service.unguibus.*` namespace, validation rules
-- **`rest-api.md`** — all REST endpoints: verbs, routes, request/response shapes, status codes, error formats
-- **`agent-loop.md`** — dirty-flag semantics, adaptive backoff, spawn behavior (`claude --continue` + new-session fallback), watchdog (`warnAfter`/`killAfter`), directory takeover
-- **`connectors.md`** — SHA-based dedup, per-connector timeout, exit-code backoff rules
-- **`hooks.md`** — the 7 Claude hook entries, what each publishes, startup verification behavior (exit code 2 on missing hooks)
-- **`config.md`** — `config.toml` schema, `[[subscriptions]]` grammar, validation rules (`warnAfter < killAfter`, hot-reload interval)
-- **`persistence.md`** — SQLite schema, watermark semantics, task queue (`directory_tasks`) contract
-- **`mcp.md`** — MCP server tools: names, inputs, outputs, error conditions
-
----
-
-## When to write these
-
-Write a spec when:
-- You're about to implement a component and need a stable contract to test against.
-- The design for a component is settled and you want to lock the normative surface before coding.
-
-Start with whichever component the dev is currently implementing. `rest-api.md` and `agent-loop.md` cover the most actively-exercised surface and are the highest priority.
+Write or update a spec when you're about to implement a component (so the contract is clear before code) or when you discover the current spec doesn't match what's shipped (fix the spec, then fix the code or vice versa — don't silently diverge).
