@@ -100,16 +100,6 @@ Key-value store for persistent server state that must survive restarts.
 Current keys:
 - `paused` — boolean; whether the agent loop is paused. Defaults to `false` if absent.
 
-### `subscription_watermarks` table
-
-Per-pattern watermarks for fine-grained delivery tracking (reserved for future use; table exists in schema).
-
-| Column | Type | Notes |
-|--------|------|-------|
-| `directory` | TEXT | Part of PK |
-| `pattern` | TEXT | Part of PK |
-| `lastUpdated` | TEXT | ISO 8601 watermark |
-
 ## Directory normalization
 
 Before storage or lookup, paths MUST be normalized: resolved to absolute, symlinks resolved, trailing slash removed. Two config entries pointing to the same underlying directory via different spellings MUST collapse to a single row.
